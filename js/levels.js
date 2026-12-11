@@ -1,7 +1,7 @@
 /* =========================================================
-   levels.js — tile definitions, world themes, level tilemaps
-   (built with a small layout DSL), enemy pixel art and enemy
-   AI behaviours for all five worlds.
+   levels.js — tile ids, world palettes, level layouts (built
+   with a small layout DSL) and every enemy / hazard behaviour,
+   including the Kilnwarden boss. Art lives in art.js.
    ========================================================= */
 (function () {
   'use strict';
@@ -10,6 +10,7 @@
   const ROWS = 14;
 
   // ---------- Tile ids ----------
+  // QBLOCK is drawn as a rune block, PIPE as a world-themed pillar.
   const T = {
     EMPTY: 0, GROUND: 1, BRICK: 2, QBLOCK: 3, USED: 4, PIPE: 5, SPIKE: 6,
     SEMI: 7, CRUMBLE: 8, LAVA: 9, STONE: 10, COIN: 11, CRYSTAL: 12,
@@ -22,246 +23,105 @@
     '^': T.SPIKE, '=': T.SEMI, '~': T.CRUMBLE, 'L': T.LAVA, 'S': T.STONE, 'o': T.COIN, '*': T.CRYSTAL,
   };
 
-  // ---------- Themes (palettes + background style) ----------
-  const COMMON = {
-    qblock: '#ffc93c', qblockDark: '#b86e00', qmark: '#fff6d0', used: '#8c5a3a', usedDark: '#4a2a14',
-    coin: '#ffd23f', coinDark: '#b8860b', coinLight: '#fff6b0',
-    spike: '#e6e6f0', spikeDark: '#7a7a96',
-    lava: '#ff5a1f', lavaLight: '#ffd23f', lavaDark: '#b81e00',
-  };
-
+  // ---------- World palettes ----------
+  // Each world has its own outline ink, a dithered sky (bgBands, top to
+  // bottom), terrain, props and enemy colours. Nothing is shared by accident.
+  const LAVA = { lava: '#ff5a1a', lavaLight: '#ffc23a', lavaDark: '#a8200a' };
   const THEMES = {
-    grass: Object.assign({}, COMMON, {
-      bg: 'hills', bgTop: '#5cc8ff', bgBottom: '#c8f0ff', far: '#9fe0a0', near: '#4caf50', cloud: '#ffffff',
-      groundTop: '#56d64a', groundTopDark: '#2a9a2f', ground: '#d27d3c', groundDark: '#8c4a1e', speck: '#f2a65e',
-      brick: '#d8642c', brickDark: '#6e2a0e', brickLight: '#f7a46a',
-      block: '#c87533', blockLight: '#f5bd7a', blockDark: '#5e2e0c',
-      pipe: '#3ec94a', pipeDark: '#1b6b22', pipeLight: '#b4f5a8',
-      semiStyle: 'wood', semi: '#e2a04a', semiDark: '#8a5420',
-      platform: 'wood', darkness: 0, particle: '#ffffff',
+    grass: Object.assign({}, LAVA, {
+      bg: 'hills', outline: '#1f1a26', darkness: 0, particle: '#e8e0c8', platform: 'wood',
+      bgBands: ['#3c6cb4', '#4778bd', '#5585c6', '#6593ce', '#78a2d4', '#8db2d9', '#a3c2dc', '#b9d0dc', '#cbdcd8'],
+      far: '#7d98bc', farShade: '#6a84aa', haze: '#a3bcd0', sunHalo: '#d8e6d6',
+      mid: '#5f9a5e', midLight: '#7cb56a', midDark: '#4b8150', tree: '#3c7044', treeLight: '#5a9250', trunk: '#4a3628',
+      bush: '#346246', bushLight: '#4f8a4c', bushDark: '#264a36',
+      ground: '#8f5634', groundLight: '#b07048', groundDark: '#5e3424', speck: '#a8693e', groundStyle: 'soil',
+      top: '#6db345', topLight: '#a6dc5c', topDark: '#3f7e34', topStyle: 'grass',
+      brick: '#c06a3e', brickLight: '#e89a62', brickDark: '#7a3a22', mortar: '#4a2618',
+      block: '#a88a64', blockLight: '#d0b48a', blockDark: '#5e4a36',
+      pillar: '#c8a878', pillarLight: '#ead2a2', pillarDark: '#8a6a48', pillarAccent: '#6db345', pillarStyle: 'stone',
+      spike: '#c8c8d4', spikeLight: '#ffffff', spikeDark: '#6a6a80',
+      semi: '#c08048', semiLight: '#e8a868', semiDark: '#7a4a26', semiStyle: 'wood', crumbleStyle: 'stone',
+      crystalA: '#66f0e8', crystalB: '#e46ad8',
       enemy: {
-        walker: { X: '#b0602a', S: '#ffd9a0', K: '#2b1608', W: '#ffffff' },
-        spiny: { X: '#e83b3b', Y: '#ffd23f', S: '#ffd9a0', K: '#2b1608', W: '#ffffff' },
-        flyer: { X: '#ff7e3b', S: '#ffd23f', K: '#2b1608', W: '#ffffff' },
+        walker: { X: '#8a6ab8', x: '#5e4688', S: '#6db345', Y: '#3f7e34', K: '#1f1a26', W: '#ffffff' },
+        spiny: { X: '#c0503a', x: '#7e3024', Y: '#e8e0f0', W: '#ffffff', S: '#f0c080', K: '#1f1a26' },
+        flyer: { X: '#3a4a7a', x: '#24305a', S: '#9ab0e0', K: '#1f1a26', W: '#ffe98a', Y: '#e8443a' },
       },
     }),
-    cave: Object.assign({}, COMMON, {
-      bg: 'cave', bgTop: '#0b0618', bgBottom: '#24164a', far: '#1d1238', near: '#2e1f57', cloud: '#5cf2ff',
-      groundTop: '#7f6bd6', groundTopDark: '#4b3a9a', ground: '#43346a', groundDark: '#241a40', speck: '#6d5c99',
-      brick: '#3d58a8', brickDark: '#18213f', brickLight: '#6f8ae0',
-      block: '#5a5f82', blockLight: '#9aa0c8', blockDark: '#25283d',
-      pipe: '#3a8fd9', pipeDark: '#173d6b', pipeLight: '#a8dcff',
-      semiStyle: 'rock', semi: '#6f6299', semiDark: '#352a55',
-      platform: 'rock', darkness: 0.62, particle: '#5cf2ff',
-      crystalA: '#5cf2ff', crystalB: '#ff7eb6',
+    cave: Object.assign({}, LAVA, {
+      bg: 'cave', outline: '#07050e', darkness: 0.86, particle: '#66f0e8', platform: 'rock',
+      bgBands: ['#07060e', '#0a0814', '#0e0b1b', '#120e22', '#16122a', '#1b1632'],
+      far: '#1c1736', farLight: '#2a2350', mid: '#221c40', midLight: '#342a5c',
+      ground: '#3a3160', groundLight: '#54488a', groundDark: '#231d3e', speck: '#4a3f78', groundStyle: 'rock',
+      top: '#3ec8b8', topLight: '#9af8e8', topDark: '#2a8a80', topStyle: 'moss',
+      brick: '#3d4f96', brickLight: '#6a80cc', brickDark: '#1e2850', mortar: '#120e22',
+      block: '#4f5478', blockLight: '#7a80aa', blockDark: '#262a40',
+      pillar: '#3a3460', pillarLight: '#5a5290', pillarDark: '#201c38', pillarAccent: '#66f0e8', pillarStyle: 'crystal',
+      spike: '#66f0e8', spikeLight: '#e0fffc', spikeDark: '#2a7a80',
+      semi: '#5a5088', semiLight: '#7a70b0', semiDark: '#2e2850', semiStyle: 'rock', crumbleStyle: 'stone',
+      crystalA: '#66f0e8', crystalB: '#e46ad8',
       enemy: {
-        walker: { X: '#5b7bd6', S: '#cfe0ff', K: '#0b0618', W: '#ffffff' },
-        spiny: { X: '#8a4fff', Y: '#5cf2ff', S: '#cfe0ff', K: '#0b0618', W: '#ffffff' },
-        flyer: { X: '#7a3fb8', S: '#ff7eb6', K: '#0b0618', W: '#ffe680' },
+        walker: { X: '#4a7ac8', x: '#2e5090', S: '#66f0e8', Y: '#2a8a80', K: '#07050e', W: '#e8f8ff' },
+        spiny: { X: '#5a3a8a', x: '#3a2460', Y: '#e46ad8', W: '#ffe0f8', S: '#a890d0', K: '#07050e' },
+        flyer: { X: '#6a2a7a', x: '#441a54', S: '#b05ac0', K: '#07050e', W: '#ffe98a', Y: '#66f0e8' },
       },
     }),
-    sky: Object.assign({}, COMMON, {
-      bg: 'sky', bgTop: '#8fd3ff', bgBottom: '#ffe1f2', far: '#ffffff', near: '#ffd1ec', cloud: '#ffffff',
-      groundTop: '#ffffff', groundTopDark: '#a9b4f0', ground: '#d9d0ff', groundDark: '#8f84d6', speck: '#f4f0ff',
-      brick: '#ff9ac8', brickDark: '#a83a72', brickLight: '#ffd1e6',
-      block: '#ffd6a8', blockLight: '#fff2de', blockDark: '#c47a3a',
-      pipe: '#ffb347', pipeDark: '#a8601a', pipeLight: '#ffe2b0',
-      semiStyle: 'cloud', semi: '#ffffff', semiDark: '#c9c8f2',
-      platform: 'cloud', darkness: 0, particle: '#ffffff',
+    sky: Object.assign({}, LAVA, {
+      bg: 'sky', outline: '#2a2040', darkness: 0, particle: '#ffffff', platform: 'cloud',
+      bgBands: ['#5b8ade', '#6896e0', '#78a3e3', '#8db0e5', '#a6bde6', '#c0cae6', '#d8d2e4', '#ecd6de', '#f8d8d4'],
+      far: '#e2e6f8', farShade: '#b8bfe4',
+      island: '#a07a6a', islandTop: '#88c87a', islandDark: '#7a5a50', sea: '#dcdff5', seaShade: '#b4b8e0',
+      ground: '#e6dff4', groundLight: '#ffffff', groundDark: '#a89cd0', speck: '#f4f0ff', groundStyle: 'cloud',
+      top: '#ffffff', topLight: '#ffffff', topDark: '#c8bfe6', topStyle: 'cloud',
+      brick: '#f0a0c4', brickLight: '#ffd4e6', brickDark: '#b05a84', mortar: '#7a3a5e',
+      block: '#e8d4b4', blockLight: '#fff2dc', blockDark: '#a88a6a',
+      pillar: '#f4f0ff', pillarLight: '#ffffff', pillarDark: '#b8acdc', pillarAccent: '#ffc23a', pillarStyle: 'marble',
+      spike: '#d8d8f0', spikeLight: '#ffffff', spikeDark: '#7a7aa0',
+      semi: '#ffffff', semiLight: '#ffffff', semiDark: '#a89cd0', semiStyle: 'cloud', crumbleStyle: 'stone',
+      crystalA: '#66f0e8', crystalB: '#e46ad8',
       enemy: {
-        walker: { X: '#ff6fa8', S: '#fff0f6', K: '#3a1030', W: '#ffffff' },
-        spiny: { X: '#3a5bd9', Y: '#ffd23f', S: '#fff0f6', K: '#101a40', W: '#ffffff' },
-        flyer: { X: '#3ec9c9', S: '#ffd23f', K: '#0e3a3a', W: '#ffffff' },
+        walker: { X: '#ff7ab0', x: '#c04a80', S: '#88c87a', Y: '#4a8a5a', K: '#2a2040', W: '#ffffff' },
+        spiny: { X: '#4a5ad0', x: '#2e3a90', Y: '#ffd04a', W: '#fff8d0', S: '#c0c8ff', K: '#2a2040' },
+        flyer: { X: '#3aaab0', x: '#207a80', S: '#b0f0f0', K: '#2a2040', W: '#ffffff', Y: '#ffd04a' },
       },
     }),
-    lava: Object.assign({}, COMMON, {
-      bg: 'castle', bgTop: '#120303', bgBottom: '#5a1208', far: '#2a0a0a', near: '#3d1010', cloud: '#ff8c1a',
-      groundTop: '#8a8a9c', groundTopDark: '#55556a', ground: '#5c5c70', groundDark: '#2e2e3c', speck: '#7a7a90',
-      brick: '#6a6a80', brickDark: '#262634', brickLight: '#9a9ab4',
-      block: '#707086', blockLight: '#a8a8c0', blockDark: '#2a2a38',
-      pipe: '#a83a3a', pipeDark: '#4a1010', pipeLight: '#ff9a8a',
-      semiStyle: 'wood', semi: '#8a5a3a', semiDark: '#3a2010',
-      platform: 'stone', darkness: 0, particle: '#ffb347',
+    lava: Object.assign({}, LAVA, {
+      bg: 'castle', outline: '#140608', darkness: 0, particle: '#ffb347', platform: 'stone',
+      bgBands: ['#0c0204', '#160406', '#220608', '#30090a', '#420e0b', '#58150c', '#6e1e0e'],
+      far: '#2a0c0c', mid: '#1e0808', near: '#2e1414', nearLight: '#4a2420', nearDark: '#1a0808',
+      ground: '#4a4450', groundLight: '#6a6272', groundDark: '#2a2530', speck: '#5a5262', groundStyle: 'basalt',
+      top: '#6e6676', topLight: '#8e8696', topDark: '#3a3440', topStyle: 'ash',
+      brick: '#5a5266', brickLight: '#827a8e', brickDark: '#2a2430', mortar: '#180c10',
+      block: '#5e5868', blockLight: '#8a8296', blockDark: '#2a2630',
+      pillar: '#2a2430', pillarLight: '#4a4250', pillarDark: '#140e18', pillarAccent: '#ff5a1a', pillarStyle: 'obsidian',
+      spike: '#b0a8b8', spikeLight: '#f0e8f0', spikeDark: '#5a5262',
+      semi: '#8a5a3a', semiLight: '#b07a4a', semiDark: '#4a2a18', semiStyle: 'wood', crumbleStyle: 'plank',
+      crystalA: '#ffc23a', crystalB: '#ff5a1a',
       enemy: {
-        walker: { X: '#8a2a1a', S: '#ffb38a', K: '#1a0505', W: '#ffd23f' },
-        spiny: { X: '#c41e1e', Y: '#ffd23f', S: '#ffb38a', K: '#1a0505', W: '#ffffff' },
-        flyer: { X: '#4a4a5a', S: '#ff5a1f', K: '#000000', W: '#ffd23f' },
+        walker: { X: '#8a3a2a', x: '#5a2018', S: '#ffb23a', Y: '#ff5a1a', K: '#140608', W: '#ffd04a' },
+        spiny: { X: '#3a3440', x: '#24202a', Y: '#ff7a2a', W: '#ffe0a0', S: '#8a7a80', K: '#140608' },
+        flyer: { X: '#4a4250', x: '#2a2430', S: '#c04a2a', K: '#140608', W: '#ffd04a', Y: '#ff5a1a' },
       },
     }),
-    fortress: Object.assign({}, COMMON, {
-      bg: 'fortress', bgTop: '#07030f', bgBottom: '#3a1a4a', far: '#1a0d2a', near: '#2a1640', cloud: '#8a4fff',
-      groundTop: '#9a7ab8', groundTopDark: '#5a3a7a', ground: '#4a3060', groundDark: '#24143a', speck: '#6a4a8a',
-      brick: '#5a3a7a', brickDark: '#1e0f30', brickLight: '#8a6aaa',
-      block: '#6a5080', blockLight: '#a890c0', blockDark: '#2a1a3a',
-      pipe: '#8a4fff', pipeDark: '#3a1a7a', pipeLight: '#d0b0ff',
-      semiStyle: 'stone', semi: '#8a7aa0', semiDark: '#3a2a50',
-      platform: 'stone', darkness: 0, particle: '#d0b0ff',
+    fortress: Object.assign({}, LAVA, {
+      bg: 'fortress', outline: '#0a0610', darkness: 0, particle: '#c0a8ff', platform: 'stone',
+      bgBands: ['#06040a', '#0a0710', '#0e0a18', '#130e20', '#18122a', '#1e1634', '#251a3e'],
+      mid: '#1e1630', midLight: '#2c2244', nearDark: '#120c1c', window: '#3a2a66', chain: '#3a3048', chainDark: '#241c30',
+      ground: '#4a4258', groundLight: '#6e6684', groundDark: '#24202e', speck: '#8a82a0', groundStyle: 'iron',
+      top: '#6a6280', topLight: '#9a92b0', topDark: '#3a3448', topStyle: 'plate',
+      brick: '#5a3a7a', brickLight: '#8a6aaa', brickDark: '#2a1a40', mortar: '#140c20',
+      block: '#5e5070', blockLight: '#8a7aa0', blockDark: '#2a2234',
+      pillar: '#4a4258', pillarLight: '#6e6684', pillarDark: '#24202e', pillarAccent: '#9a62ff', pillarStyle: 'iron',
+      spike: '#a8a0b8', spikeLight: '#e8e0f0', spikeDark: '#4a4258',
+      semi: '#7a6a90', semiLight: '#a090b8', semiDark: '#3a2a50', semiStyle: 'stone', crumbleStyle: 'plank',
+      crystalA: '#c0a8ff', crystalB: '#ff5a4a',
       enemy: {
-        walker: { X: '#3a3a4a', S: '#d0b0ff', K: '#000000', W: '#ff3b3b' },
-        spiny: { X: '#2a2a3a', Y: '#ff3b3b', S: '#d0b0ff', K: '#000000', W: '#ffffff' },
-        flyer: { X: '#6a2a8a', S: '#ff3b3b', K: '#000000', W: '#ffd23f' },
+        walker: { X: '#5a5a6a', x: '#3a3a48', S: '#9a62ff', Y: '#c0a8ff', K: '#0a0610', W: '#ff5a4a' },
+        spiny: { X: '#2e2a3a', x: '#1e1a28', Y: '#ff5a4a', W: '#ffd0c8', S: '#6a6280', K: '#0a0610' },
+        flyer: { X: '#5a2a7a', x: '#3a1a54', S: '#9a62ff', K: '#0a0610', W: '#ffd04a', Y: '#ff5a4a' },
       },
     }),
   };
-
-  // ---------- Enemy / boss pixel art (16x16, '.' = transparent) ----------
-  const ART = {
-    walker: [[
-      '................',
-      '................',
-      '......XXXX......',
-      '....XXXXXXXX....',
-      '...XXXXXXXXXX...',
-      '..XXKKXXXXKKXX..',
-      '..XWWKXXXXKWWX..',
-      '.XXWKKXXXXKKWXX.',
-      '.XXXXXXXXXXXXXX.',
-      '.XXXXXKKKKXXXXX.',
-      '..XXXXXXXXXXXX..',
-      '....SSSSSSSS....',
-      '...SSSSSSSSSS...',
-      '..KKKSSSSSSKKK..',
-      '.KKKKK....KKKKK.',
-      '................',
-    ], [
-      '................',
-      '................',
-      '......XXXX......',
-      '....XXXXXXXX....',
-      '...XXXXXXXXXX...',
-      '..XXKKXXXXKKXX..',
-      '..XWWKXXXXKWWX..',
-      '.XXWKKXXXXKKWXX.',
-      '.XXXXXXXXXXXXXX.',
-      '.XXXXXKKKKXXXXX.',
-      '..XXXXXXXXXXXX..',
-      '....SSSSSSSS....',
-      '...SSSSSSSSSS...',
-      '....KKKSSKKK....',
-      '...KKKKKKKKKK...',
-      '................',
-    ]],
-    walkerFlat: [[
-      '................', '................', '................', '................',
-      '................', '................', '................', '................',
-      '................', '................', '................',
-      '...XXXXXXXXXX...',
-      '.XXWKXXXXXXKWXX.',
-      '.XXXXXKKKKXXXXX.',
-      '..KKKSSSSSSKKK..',
-      '................',
-    ]],
-    spiny: [[
-      '................',
-      '................',
-      '................',
-      '...W...W...W....',
-      '...WW..WW..WW...',
-      '..XXXXXXXXXXX...',
-      '.XXXYXXXYXXXXX..',
-      '.XXXXXXXXXXXXSS.',
-      'XXXYXXXYXXXXSSKS',
-      'XXXXXXXXXXXXSSKS',
-      'XXXXXXXXXXXXSSSS',
-      '.XXXXXXXXXXXSSS.',
-      '..YYYYYYYYYYY...',
-      '...KK....KK.....',
-      '..KKK...KKK.....',
-      '................',
-    ], [
-      '................',
-      '................',
-      '................',
-      '....W...W...W...',
-      '...WW..WW..WW...',
-      '..XXXXXXXXXXX...',
-      '.XXXYXXXYXXXXX..',
-      '.XXXXXXXXXXXXSS.',
-      'XXXYXXXYXXXXSSKS',
-      'XXXXXXXXXXXXSSKS',
-      'XXXXXXXXXXXXSSSS',
-      '.XXXXXXXXXXXSSS.',
-      '..YYYYYYYYYYY...',
-      '.....KK....KK...',
-      '....KKK...KKK...',
-      '................',
-    ]],
-    flyer: [[
-      '................',
-      'X..............X',
-      'XX............XX',
-      'XXX..........XXX',
-      '.XXX..XXXX..XXX.',
-      '.XXXXXXXXXXXXXX.',
-      '..XXXXWKXWKXXX..',
-      '...XXXWKXWKXX...',
-      '....XXXXXXXX....',
-      '....XXSSSSXX....',
-      '.....XXXXXX.....',
-      '......K..K......',
-      '................',
-      '................',
-      '................',
-      '................',
-    ], [
-      '................',
-      '................',
-      '................',
-      '................',
-      '......XXXX......',
-      '....XXXXXXXX....',
-      '...XXXWKXWKXX...',
-      '..XXXXWKXWKXXX..',
-      '.XXXXXXXXXXXXXX.',
-      'XXX.XXSSSSXX.XXX',
-      'XX...XXXXXX...XX',
-      'X.....K..K.....X',
-      '................',
-      '................',
-      '................',
-      '................',
-    ]],
-    boss: [[
-      '....Y..Y..Y.....',
-      '....YYYYYYY.....',
-      '...NNNNNNNNN....',
-      '..NNSSSSSSSNN...',
-      '..NSKWSSSKWSN...',
-      '..NSSSSSSSSSN...',
-      '..NNSRRRRRSNN...',
-      '.NNNNSSSSSNNNN..',
-      'NNNNNNNNNNNNNNN.',
-      'NSSNNNSSSNNNSSN.',
-      'NSSNNSSSSSNNSSN.',
-      'NN.NNNNNNNNN.NN.',
-      'SS.NNNNNNNNN.SS.',
-      'SS.NNNN.NNNN.SS.',
-      '...NNN...NNN....',
-      '..SSSS...SSSS...',
-    ], [
-      'SS..Y..Y..Y...SS',
-      'SS..YYYYYYY...SS',
-      'NN.NNNNNNNNN..NN',
-      'NNNNSSSSSSSNNNN.',
-      '.NNSKWSSSKWSNN..',
-      '..NSSSSSSSSSN...',
-      '..NNSRRRRRSNN...',
-      '.NNNNSSSSSNNNN..',
-      '..NNNNNNNNNNN...',
-      '..NNNSSSSSNNN...',
-      '..NNSSSSSSSNN...',
-      '...NNNNNNNNN....',
-      '...NNNNNNNNN....',
-      '...NNNN.NNNN....',
-      '...NNN...NNN....',
-      '..SSSS...SSSS...',
-    ]],
-  };
-  const BOSS_PALETTES = [
-    { N: '#6b4a2b', S: '#e0a86a', K: '#000000', W: '#ffffff', R: '#c41e1e', Y: '#ffd23f' },
-    { N: '#8a3a22', S: '#ffb38a', K: '#000000', W: '#ffff80', R: '#ffd23f', Y: '#ffd23f' },
-    { N: '#4a2a6a', S: '#d0a0ff', K: '#000000', W: '#ff3b3b', R: '#ff3b3b', Y: '#5cf2ff' },
-  ];
 
   // ---------- Layout builder (DSL) ----------
   function makeBuilder(cols) {
@@ -302,10 +162,8 @@
     return b;
   }
 
-  // Levels are appended below (see LEVELS list).
   const LEVELS = [];
-
-  window.Levels = { TILE, ROWS, T, SOLID, THEMES, ART, BOSS_PALETTES, LEVELS, makeBuilder, BEHAVIORS: {} };
+  window.Levels = { TILE, ROWS, T, SOLID, THEMES, LEVELS, makeBuilder, BEHAVIORS: {}, BOSS_NAME: 'THE KILNWARDEN' };
 })();
 
 /* =========================================================
@@ -319,65 +177,83 @@
 
   // ---------------- WORLD 1: GRASSLAND ----------------
   LEVELS.push({
-    id: 1, key: 'grass', name: 'GRASSLAND', blurb: 'Rolling hills & green pipes', theme: 'grass', music: 'overworld', cols: 212,
+    id: 1, key: 'grass', name: 'GRASSLAND', blurb: 'Rolling hills and old stone pillars', theme: 'grass', music: 'overworld', cols: 212,
     build(b) {
+      // Act 1: meadow terraces teach the hop, the drop and the first rune block
       b.player(3, 11);
-      b.ground(0, 40); b.ground(44, 85); b.ground(89, 118); b.ground(127, 160); b.ground(164, 211);
+      b.ground(0, 15);
+      b.ground(16, 21, 11);
+      b.ground(22, 27, 10);
+      b.coins(17, 9, 3);
+      b.set(25, 6, T.QBLOCK);
+      b.arc(27, 8, 5);                    // the coin line shows the jump over the gap
+      b.ground(31, 84);
+      b.row(36, 8, 'B?B');
+      b.enemy('walker', 39, 11);          // first mossling, on open ground
 
-      b.row(10, 8, '?');
-      b.row(14, 8, 'B?B?B');
-      b.row(16, 4, '?');
-      b.enemy('walker', 20, 11);
-      b.pipe(24, 2);
-      b.enemy('walker', 28, 11);
-      b.pipe(32, 3);
-      b.coins(36, 9, 3);
-      b.arc(40, 9, 5);
+      // Act 2: the pillar garden, wooden ledges strung between old columns
+      b.pipe(44, 3);
+      b.row(48, 9, '====');
+      b.coins(48, 8, 4);
+      b.pipe(53, 2);
+      b.enemy('walker', 50, 11);
+      b.pipe(58, 4);
+      b.row(61, 6, '===');
+      b.set(62, 2, T.QBLOCK);
+      b.enemy('flyer', 63, 8, { mode: 'hover', range: 2 });
+      b.pipe(66, 3);
+      b.enemy('walker', 71, 11);
+      b.enemy('walker', 74, 11);
+      b.ground(77, 84, 9);                // a grassy knoll to finish the act
+      b.coins(78, 7, 6);
+      b.row(80, 5, '?');
 
-      b.row(47, 8, 'B?B');
-      b.row(52, 5, 'BBBBBBB');
-      b.coins(53, 4, 5);
-      b.enemy('walker', 54, 11);
-      b.enemy('walker', 57, 11);
-      b.enemy('flyer', 62, 7, { mode: 'hover', range: 2 });
-
-      b.stairs(66, 4, 1); b.stairs(70, 4, -1);
-      b.coins(68, 6, 4);
-      b.coins(76, 9, 5);
-      b.enemy('walker', 79, 11);
-      b.pipe(82, 2);
-      b.arc(85, 9, 5);
-
-      // Barrel alley — a tribute to the arcade ape
-      b.row(94, 8, '?B?B?');
-      b.checkpoint(100);
-      b.coins(104, 9, 4);
+      // Act 3: boulder run. A rock pile sends stones down the lane; ledges give cover.
+      b.ground(89, 118);
+      b.arc(84, 7, 5);
+      b.checkpoint(92);
+      b.row(101, 8, '====');
+      b.coins(101, 7, 4);
+      b.row(108, 8, '====');
+      b.coins(108, 7, 4);
+      b.row(104, 4, 'B?B');
       b.enemy('barrelSpawner', 116, 11, { dir: -1, interval: 170 });
 
-      // Moving platform across the wide gap
+      // Act 4: moving platform across the wide gap
       b.enemy('platform', 119, 10, { w: 3, axis: 'x', range: 5, speed: 0.8 });
       b.coins(120, 7, 6);
 
-      b.pipe(132, 3);
-      b.enemy('walker', 136, 11);
-      b.pipe(140, 2);
-      b.row(144, 8, 'BB?BB?B');
-      b.coins(144, 7, 7);
-      b.enemy('walker', 147, 11);
-      b.enemy('walker', 151, 11);
-      b.enemy('flyer', 156, 8, { mode: 'patrol', range: 3 });
-      b.arc(160, 9, 5);
+      // Act 5: rolling mounds, a rune arch and a patrolling flitter
+      b.ground(127, 160);
+      b.ground(131, 136, 10);
+      b.enemy('walker', 134, 9);
+      b.row(141, 8, '?');
+      b.row(144, 6, '?');
+      b.row(147, 8, '?');
+      b.coins(143, 4, 3);
+      b.enemy('walker', 146, 11);
+      b.enemy('walker', 150, 11);
+      b.ground(153, 157, 11);
+      b.enemy('flyer', 156, 7, { mode: 'patrol', range: 3 });
+      b.arc(159, 9, 5);
 
-      b.coins(168, 9, 4);
-      b.enemy('walker', 172, 11);
-      b.stairs(176, 8, 1);
-      b.goal(192);
+      // Act 6: the first thornback, then terraces up to the beacon
+      b.ground(164, 211);
+      b.row(168, 9, '=====');
+      b.coins(168, 8, 5);
+      b.enemy('spiny', 171, 11);
+      b.enemy('walker', 176, 11);
+      b.ground(180, 183, 11);
+      b.ground(184, 187, 10);
+      b.ground(188, 211, 9);
+      b.coins(181, 9, 2); b.coins(185, 8, 2);
+      b.goal(196, 8);
     },
   });
 
-  // ---------------- WORLD 2: UNDERGROUND CAVERN ----------------
+  // ---------------- WORLD 2: CRYSTAL CAVERN ----------------
   LEVELS.push({
-    id: 2, key: 'cave', name: 'CRYSTAL CAVERN', blurb: 'Dark tunnels & dripping ceilings', theme: 'cave', music: 'cave', cols: 212,
+    id: 2, key: 'cave', name: 'CRYSTAL CAVERN', blurb: 'Lightless tunnels lit by crystal', theme: 'cave', music: 'cave', cols: 212,
     build(b) {
       b.player(2, 11);
       b.ceiling(0, 211);
@@ -496,7 +372,7 @@
 
   // ---------------- WORLD 4: LAVA CASTLE ----------------
   LEVELS.push({
-    id: 4, key: 'lava', name: 'LAVA CASTLE', blurb: 'Fire bars, crumbling bridges, rising lava', theme: 'lava', music: 'lava', cols: 222,
+    id: 4, key: 'lava', name: 'LAVA CASTLE', blurb: 'Fire bars, failing bridges, rising lava', theme: 'lava', music: 'lava', cols: 222,
     build(b) {
       b.player(2, 11);
       b.ceiling(0, 221, 1, T.STONE);
@@ -506,7 +382,7 @@
       b.set(20, 8, T.USED); b.enemy('firebar', 20, 8, { len: 5, speed: 0.035 });
 
       b.fill(25, 12, 28, 13, T.LAVA);
-      b.enemy('podoboo', 26, 13, { height: 7, interval: 150 });
+      b.enemy('leaper', 26, 13, { height: 7, interval: 150 });
       b.ground(29, 50);
       b.row(34, 9, 'SSS'); b.coins(34, 8, 3);
       b.enemy('spiny', 38, 11);
@@ -541,7 +417,7 @@
       b.stairs(145, 5, -1);
       b.enemy('spiny', 153, 11);
       b.fill(160, 12, 163, 13, T.LAVA);
-      b.enemy('podoboo', 161, 13, { height: 8, interval: 140 });
+      b.enemy('leaper', 161, 13, { height: 8, interval: 140 });
       b.arc(159, 9, 6);
       b.ground(164, 167);
       b.set(166, 7, T.USED); b.enemy('firebar', 166, 7, { len: 5, speed: 0.05 });
@@ -559,7 +435,7 @@
 
   // ---------------- WORLD 5: BOSS FORTRESS ----------------
   LEVELS.push({
-    id: 5, key: 'fortress', name: 'IRON FORTRESS', blurb: 'Defeat Grokk the Iron Ape!', theme: 'fortress', music: 'lava', cols: 68, boss: true,
+    id: 5, key: 'fortress', name: 'IRON FORTRESS', blurb: 'The Kilnwarden waits inside', theme: 'fortress', music: 'fortress', cols: 68, boss: true,
     build(b) {
       b.player(2, 11);
       b.ceiling(0, 67, 1, T.STONE);
@@ -571,7 +447,7 @@
       b.enemy('spiny', 23, 11);
       b.row(25, 8, '?S?');
       b.fill(30, 12, 33, 13, T.LAVA);
-      b.enemy('podoboo', 31, 13, { height: 7, interval: 120 });
+      b.enemy('leaper', 31, 13, { height: 7, interval: 120 });
       b.ground(34, 67);
       b.checkpoint(38);
       b.coins(39, 10, 3);
@@ -590,16 +466,18 @@
    ENEMY AI & HAZARD BEHAVIOURS
    Each behaviour: init(e, W), update(e, W), draw(e, W, ctx, sx, sy)
    and optionally onStomp / onBump / onTouch / collide.
-   `W` is the world API exposed by game.js.
+   `W` is the world API exposed by game.js; drawing goes through Art.
    ========================================================= */
 (function () {
   'use strict';
   const L = window.Levels;
-  const { TILE, ROWS, BOSS_PALETTES } = L;
+  const A = window.Art;
+  const { TILE, ROWS } = L;
   const B = L.BEHAVIORS;
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
 
   // Enemies wake up when they first scroll into view.
   function awake(e, W) {
@@ -623,10 +501,10 @@
   }
 
   function puff(W, x, y, color) {
-    W.burst(x, y, { count: 8, colors: [color || '#ffffff', '#dddddd'], speed: 1.6, life: 22, gravity: 0.02, size: 2 });
+    W.fx('puff', x, y, { color: color || '#ffffff', n: 6 });
   }
 
-  // ---------------- Walker (stompable) ----------------
+  // ---------------- Walker: the mossling (stompable) ----------------
   B.walker = {
     init(e) {
       e.w = 14; e.h = 14;
@@ -643,20 +521,20 @@
       if (e.y > W.heightPx + 32) e.remove = true;
     },
     onStomp(e, W) {
-      e.squash = 30;
+      e.squash = 28;
       e.harmful = e.stompable = false;
       W.sfx('stomp');
-      puff(W, e.x + 7, e.y + 10);
+      puff(W, e.x + 7, e.y + 12);
     },
     onBump(e, W) { knockOut(e, W); },
     draw(e, W, ctx, sx, sy) {
       const pal = W.theme.enemy.walker;
-      if (e.squash) W.sprite('walkerFlat', 0, sx - 1, sy - 2, { palette: pal });
-      else W.sprite('walker', (W.frame >> 3) & 1, sx - 1, sy - 2, { palette: pal, flipY: e.dead });
+      if (e.squash) W.sprite('walkerFlat', 0, sx - 1, sy - 2, { palette: pal, outline: W.theme.outline });
+      else W.sprite('walker', (W.frame >> 3) & 1, sx - 1, sy - 2, { palette: pal, flip: e.vx > 0, flipY: e.dead, outline: W.theme.outline });
     },
   };
 
-  // ---------------- Spiny (cannot be stomped) ----------------
+  // ---------------- Spiny: the thornback (cannot be stomped) ----------------
   B.spiny = {
     init(e) {
       e.w = 14; e.h = 13;
@@ -674,11 +552,11 @@
     },
     onBump(e, W) { knockOut(e, W); },
     draw(e, W, ctx, sx, sy) {
-      W.sprite('spiny', (W.frame >> 3) & 1, sx - 1, sy - 3, { palette: W.theme.enemy.spiny, flip: e.vx < 0, flipY: e.dead });
+      W.sprite('spiny', (W.frame >> 3) & 1, sx - 1, sy - 3, { palette: W.theme.enemy.spiny, flip: e.vx < 0, flipY: e.dead, outline: W.theme.outline });
     },
   };
 
-  // ---------------- Flyer (hover / patrol / swoop) ----------------
+  // ---------------- Flyer: the flitter (hover / patrol / swoop) ----------------
   B.flyer = {
     init(e) {
       e.w = 14; e.h = 10;
@@ -707,10 +585,16 @@
         if (e.state === 'hang') {
           const dx = (P.x + P.w / 2) - (e.x + e.w / 2);
           if (Math.abs(dx) < 96 && P.y > e.y && !P.dead) {
+            e.state = 'tell'; e.t = 0; e.face = Math.sign(dx || 1);
+          }
+        } else if (e.state === 'tell') { // a short shiver before diving: fair warning
+          if (e.t > 14) {
+            const dx = (P.x + P.w / 2) - (e.x + e.w / 2);
             e.state = 'dive';
-            e.vx = Math.sign(dx || 1) * 1.7;
+            e.vx = Math.sign(dx || e.face) * 1.7;
             e.vy = 2.6;
             e.face = Math.sign(e.vx);
+            W.sfx('swoop');
           }
         } else if (e.state === 'dive') {
           e.vy -= 0.055;
@@ -726,12 +610,14 @@
     onStomp(e, W) { knockOut(e, W); puff(W, e.x + 7, e.y + 5); },
     onBump(e, W) { knockOut(e, W); },
     draw(e, W, ctx, sx, sy) {
-      const flapRate = e.mode === 'swoop' && e.state === 'hang' ? 5 : 3;
-      W.sprite('flyer', (W.frame >> flapRate) & 1, sx - 1, sy - 3, { palette: W.theme.enemy.flyer, flip: e.face < 0, flipY: e.dead });
+      const hang = e.mode === 'swoop' && e.state === 'hang';
+      const frame = hang ? 1 : (W.frame >> 3) & 1;
+      const shiver = e.state === 'tell' ? ((W.frame >> 1) & 1) : 0;
+      W.sprite('flyer', frame, sx - 1 + shiver, sy - 3, { palette: W.theme.enemy.flyer, flip: e.face < 0, flipY: e.dead || hang, outline: W.theme.outline });
     },
   };
 
-  // ---------------- Rolling barrel ----------------
+  // ---------------- Rolling boulder (world 1) / slag ball (boss) ----------------
   B.barrel = {
     init(e) {
       e.w = 14; e.h = 14;
@@ -750,24 +636,29 @@
       if (e.hitWall) { e.vx = -e.vx; W.sfx('barrel'); }
       if (e.onGround && !wasGround && vy0 > 2.5) {
         e.vy = -vy0 * 0.35;
-        if (W.inView(e, 0)) W.sfx('barrel');
+        if (W.inView(e, 0)) { W.sfx('barrel'); W.shake(0.12); }
+        W.fx('dust', e.x + 7, e.y + 14, { n: 3 });
       }
-      e.rot += Math.abs(e.vx) * 0.15;
+      if (e.onGround && W.frame % 10 === 0 && W.inView(e, 0)) W.fx('dust', e.x + 7 - Math.sign(e.vx) * 6, e.y + 14, { n: 1 });
+      e.rot += e.vx * 0.14;
       if (e.life !== undefined && --e.life <= 0) B.barrel.onStomp(e, W, true);
       if (e.y > W.heightPx + 32) e.remove = true;
     },
     onStomp(e, W, silent) {
       e.remove = true;
       if (!silent) W.sfx('brick');
-      W.burst(e.x + 7, e.y + 7, { count: 10, colors: ['#c8742c', '#5a2a0a', '#e8a060'], speed: 2.5, life: 35, gravity: 0.25, size: 3 });
+      const cols = e.slag ? ['#5a4048', '#2e1e26', '#ff8a2a'] : ['#8a7a6a', '#5a4a40', '#b8a890'];
+      W.fx('debris', e.x + 7, e.y + 7, { colors: cols, n: 8 });
     },
     onBump(e, W) { knockOut(e, W); },
     draw(e, W, ctx, sx, sy) {
-      W.sprite('barrel', Math.floor(e.rot) & 1, sx - 1, sy - 1, { flipY: e.dead });
+      if (e.dead) ctx.globalAlpha = 0.85;
+      A.boulder(ctx, sx + 7, sy + 7, 7, e.rot, e.slag ? A.BOULDER_PALS.slag : A.BOULDER_PALS.rock);
+      ctx.globalAlpha = 1;
     },
   };
 
-  // ---------------- Barrel stack that keeps rolling barrels ----------------
+  // ---------------- Rock pile that keeps rolling boulders ----------------
   B.barrelSpawner = {
     init(e) {
       e.w = 30; e.h = 30;
@@ -782,14 +673,13 @@
         if (!P.dead && (e.dir < 0 ? P.x < e.x : P.x > e.x)) {
           W.spawn('barrel', e.x + (e.dir < 0 ? -10 : e.w - 4), e.y + e.h - 14, { dir: e.dir, speed: 1.4 });
           W.sfx('barrel');
+          W.fx('dust', e.x + (e.dir < 0 ? 0 : e.w), e.y + e.h, { n: 4 });
         }
       }
     },
     draw(e, W, ctx, sx, sy) {
       const shake = e.timer < 20 ? ((W.frame >> 1) & 1) : 0;
-      W.sprite('barrel', 0, sx, sy + 14);
-      W.sprite('barrel', 1, sx + 14, sy + 14);
-      W.sprite('barrel', 0, sx + 7 + shake, sy);
+      A.rockPile(ctx, sx, sy, W.frame, shake);
     },
   };
 
@@ -810,28 +700,30 @@
       e.vy += e.gravity || 0;
       e.x += e.vx || 0;
       e.y += e.vy || 0;
+      if (W.frame % 3 === 0) W.fx('ember', e.x + e.r, e.y + e.r, { n: 1 });
       if (--e.life <= 0) e.remove = true;
       if (e.collides && W.solidPx(e.x + e.r, e.y + e.r * 2)) {
         e.remove = true;
-        W.burst(e.x + e.r, e.y + e.r, { count: 8, colors: ['#ffd23f', '#ff5a1f'], speed: 2, life: 20, gravity: 0.1, size: 2 });
+        W.fx('sparks', e.x + e.r, e.y + e.r, { colors: ['#ffd04a', '#ff5a1a'], n: 8 });
       }
       if (e.y > W.heightPx + 16 || e.y < -64 || e.x < -64 || e.x > W.widthPx + 64) e.remove = true;
     },
     draw(e, W, ctx, sx, sy) {
       if (e.delay > 0) {
+        // falling-ember warning: a flickering crack in the ceiling + a faint drop line
         if ((W.frame >> 2) & 1) {
-          ctx.fillStyle = '#ff3b3b';
-          ctx.fillRect(sx, 34, e.w, 3);
-          ctx.fillRect(sx + e.r - 1, 38, 2, 4);
+          px(ctx, sx + 1, 32, e.w - 2, 2, '#ff5a1a');
+          px(ctx, sx + e.r - 1, 34, 2, 3, '#ffc23a');
         }
+        if (e.delay < 30) for (let y = 40; y < 190; y += 8) px(ctx, sx + e.r, y, 1, 3, 'rgba(255,90,26,0.35)');
         return;
       }
-      W.drawFireball(sx + e.r, sy + e.r, e.r);
+      A.fireball(ctx, sx + e.r, sy + e.r, e.r, W.frame);
     },
   };
 
-  // ---------------- Podoboo (lava fireball that leaps) ----------------
-  B.podoboo = {
+  // ---------------- Lava leaper ----------------
+  B.leaper = {
     init(e) {
       e.customPos = true;
       e.w = 12; e.h = 12;
@@ -846,26 +738,32 @@
     },
     update(e, W) {
       if (e.state === 'wait') {
+        if (e.timer < 30 && W.frame % 6 === 0) W.fx('ember', e.x + 6, e.baseY - 14, { n: 1 });
         if (--e.timer <= 0) {
           e.state = 'jump';
           e.vy = e.jumpV;
           e.harmful = true;
           if (W.inView(e, 0)) W.sfx('lava');
-          W.burst(e.x + 6, e.baseY - 8, { count: 6, colors: ['#ffd23f', '#ff5a1f'], speed: 1.5, life: 20, gravity: 0.15, size: 2 });
+          W.fx('splash', e.x + 6, e.baseY - 10, { colors: ['#ffd04a', '#ff5a1a'], n: 8 });
         }
       } else {
         e.vy += 0.25;
         e.y += e.vy;
+        if (W.frame % 2 === 0) W.fx('ember', e.x + 6, e.y + 10, { n: 1 });
         if (e.vy > 0 && e.y >= e.baseY) {
           e.y = e.baseY;
           e.state = 'wait';
           e.timer = e.interval;
           e.harmful = false;
+          W.fx('splash', e.x + 6, e.baseY - 10, { colors: ['#ffd04a', '#ff5a1a'], n: 5 });
         }
       }
     },
     draw(e, W, ctx, sx, sy) {
-      if (e.state === 'jump') W.drawFireball(sx + 6, sy + 6, 6, e.vy > 0);
+      if (e.state !== 'jump') return;
+      A.fireball(ctx, sx + 6, sy + 6, 6, W.frame, true);
+      const ey = e.vy > 0 ? sy + 2 : sy + 7; // eyes look where it's heading
+      px(ctx, sx + 3, ey, 2, 2, '#3a0a04'); px(ctx, sx + 7, ey, 2, 2, '#3a0a04');
     },
   };
 
@@ -893,8 +791,8 @@
     },
     draw(e, W, ctx) {
       const ca = Math.cos(e.angle), sa = Math.sin(e.angle);
-      for (let i = 0; i < e.len; i++) {
-        W.drawFireball(Math.round(e.cx + ca * i * 8 - W.cam.x), Math.round(e.cy + sa * i * 8 - W.cam.y), 4);
+      for (let i = e.len - 1; i >= 0; i--) {
+        A.fireball(ctx, Math.round(e.cx + ca * i * 8 - W.cam.x), Math.round(e.cy + sa * i * 8 - W.cam.y), i === 0 ? 3 : 4, W.frame + i * 3);
       }
     },
   };
@@ -919,25 +817,23 @@
         e.vy = Math.min(e.vy + 0.25, 6);
         e.y += e.vy;
         if (W.solidPx(e.x + 3, e.y + e.h) || e.y > W.heightPx) {
-          W.burst(e.x + 3, e.y + e.h, { count: 6, colors: [W.theme.crystalA || '#5cf2ff', '#ffffff'], speed: 1.4, life: 18, gravity: 0.15, size: 2, up: true });
+          W.fx('splash', e.x + 3, e.y + e.h, { colors: [W.theme.crystalA, '#ffffff'], n: 6 });
           if (W.inView(e, 0)) W.sfx('drip');
           e.state = 'grow'; e.timer = 0; e.y = e.homeY; e.harmful = false;
         }
       }
     },
     draw(e, W, ctx, sx, sy) {
-      const c = W.theme.crystalA || '#5cf2ff';
-      ctx.fillStyle = c;
+      const c = W.theme.crystalA;
       if (e.state === 'grow') {
         const s = Math.floor((e.timer / e.interval) * 4);
-        ctx.fillRect(sx + 1, sy, 4, 1 + s);
-        if (s > 2) ctx.fillRect(sx + 2, sy + 1 + s, 2, 2);
+        px(ctx, sx + 1, sy, 4, 1 + s, c);
+        if (s > 2) { px(ctx, sx + 2, sy + 1 + s, 2, 2, c); if ((W.frame >> 2) & 1) px(ctx, sx + 2, sy + 1, 1, 1, '#ffffff'); }
       } else {
-        ctx.fillRect(sx + 2, sy, 2, 2);
-        ctx.fillRect(sx + 1, sy + 2, 4, 4);
-        ctx.fillRect(sx, sy + 3, 6, 4);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(sx + 1, sy + 3, 1, 2);
+        px(ctx, sx + 2, sy, 2, 2, c);
+        px(ctx, sx + 1, sy + 2, 4, 4, c);
+        px(ctx, sx, sy + 3, 6, 4, c);
+        px(ctx, sx + 1, sy + 3, 1, 2, '#ffffff');
       }
     },
   };
@@ -958,32 +854,39 @@
       e.dx = e.dy = 0;
     },
     update(e) {
-      const px = e.x, py = e.y;
+      const px0 = e.x, py0 = e.y;
       e.phase += (e.speed * 2) / e.dist;
       const off = (1 - Math.cos(e.phase)) / 2 * e.dist;
       if (e.axis === 'y') e.y = e.y0 + off; else e.x = e.x0 + off;
-      e.dx = e.x - px; e.dy = e.y - py;
+      e.dx = e.x - px0; e.dy = e.y - py0;
     },
     draw(e, W, ctx, sx, sy) {
       const th = W.theme;
-      const style = th.platform;
-      if (style === 'cloud') {
-        ctx.fillStyle = th.semiDark;
-        ctx.fillRect(sx + 2, sy + 4, e.w - 4, 6);
-        ctx.fillStyle = '#ffffff';
-        for (let i = 0; i < e.tilesW * 2; i++) ctx.fillRect(sx + i * 8, sy + ((i & 1) ? 1 : 0), 8, 7);
-        ctx.fillRect(sx + 2, sy - 2, e.w - 4, 4);
+      const O = th.outline;
+      const sag = e.ridden ? 1 : 0;
+      sy += sag;
+      if (th.platform === 'cloud') {
+        const w = e.w;
+        px(ctx, sx - 1, sy, w + 2, 8, O); px(ctx, sx, sy - 1, w, 10, O);
+        for (let i = 0; i < e.tilesW; i++) px(ctx, sx + i * 16 + 3, sy - 3, 10, 3, O);
+        px(ctx, sx, sy, w, 8, '#ffffff');
+        for (let i = 0; i < e.tilesW; i++) px(ctx, sx + i * 16 + 4, sy - 2, 8, 2, '#ffffff');
+        px(ctx, sx, sy + 4, w, 1, '#ece6f8');
+        px(ctx, sx, sy + 5, w, 3, th.semiDark);
+        px(ctx, sx + 1, sy + 8, w - 2, 1, th.semiDark);
       } else {
-        const main = style === 'wood' ? '#c8742c' : th.block;
-        const dark = style === 'wood' ? '#5a2a0a' : th.blockDark;
-        const light = style === 'wood' ? '#f0b070' : th.blockLight;
-        ctx.fillStyle = dark; ctx.fillRect(sx, sy, e.w, e.h);
-        ctx.fillStyle = main; ctx.fillRect(sx + 1, sy + 1, e.w - 2, e.h - 2);
-        ctx.fillStyle = light; ctx.fillRect(sx + 1, sy + 1, e.w - 2, 1);
-        ctx.fillStyle = dark;
-        for (let i = 1; i < e.tilesW * 2; i++) ctx.fillRect(sx + i * 8, sy + 2, 1, e.h - 3);
-        ctx.fillStyle = '#ffd23f';
-        ctx.fillRect(sx + 3, sy + 3, 2, 2); ctx.fillRect(sx + e.w - 5, sy + 3, 2, 2);
+        const wood = th.platform === 'wood';
+        const main = wood ? '#b8743a' : th.block, dark = wood ? '#5a3418' : th.blockDark, light = wood ? '#e8a868' : th.blockLight;
+        px(ctx, sx - 1, sy - 1, e.w + 2, e.h + 2, O);
+        px(ctx, sx, sy, e.w, e.h, main);
+        px(ctx, sx, sy, e.w, 1, light);
+        px(ctx, sx, sy + e.h - 1, e.w, 1, dark);
+        for (let i = 1; i < e.tilesW * 2; i++) px(ctx, sx + i * 8, sy + 1, 1, e.h - 2, dark);
+        px(ctx, sx + 3, sy + 3, 2, 2, '#ffd04a'); px(ctx, sx + e.w - 5, sy + 3, 2, 2, '#ffd04a');
+        // a little gear underneath shows which way it travels
+        const gx = sx + e.w / 2 - 3, gy = sy + e.h;
+        px(ctx, gx, gy, 6, 3, O);
+        px(ctx, gx + 1 + (Math.floor(e.phase * 4) & 1) * 2, gy, 2, 2, light);
       }
     },
   };
@@ -1019,9 +922,9 @@
     },
     draw(e, W, ctx) {
       for (const s of e.streaks) {
-        ctx.globalAlpha = Math.min(1, s.life / 15) * (e.on ? 0.8 : 0.35);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(s.x - W.cam.x), Math.round(s.y), Math.round(s.len), 1);
+        ctx.globalAlpha = Math.min(1, s.life / 15) * (e.on ? 0.85 : 0.35);
+        px(ctx, Math.round(s.x - W.cam.x), Math.round(s.y), Math.round(s.len), 1, '#ffffff');
+        px(ctx, Math.round(s.x - W.cam.x + (e.force > 0 ? s.len : -3)), Math.round(s.y) - 1, 3, 1, '#ffffff');
       }
       ctx.globalAlpha = 1;
     },
@@ -1048,17 +951,18 @@
         e.triggered = true;
         e.timer = e.delay || 60;
         W.sfx('lava');
-        W.shake(2, 50);
-        W.message('THE LAVA IS RISING!');
+        W.shake(0.35);
+        W.message('THE LAVA IS RISING');
       }
       if (e.triggered) {
         if (e.timer > 0) e.timer--;
         else if (inside) e.level = Math.max(e.maxY, e.level - e.speed);
         else if (P.x >= e.x1px) e.level = Math.min(e.baseY, e.level + 1);
         if (inside && W.frame % 100 === 0) W.sfx('lava');
-        if (W.frame % 6 === 0 && e.level < e.baseY) {
+        if (inside && W.frame % 4 === 0) W.shake(0.04);
+        if (W.frame % 5 === 0 && e.level < e.baseY) {
           const vx0 = Math.max(e.x, W.cam.x);
-          W.burst(vx0 + Math.random() * W.viewW, e.level, { count: 1, colors: ['#ffd23f', '#ff8c1a'], speed: 0.6, life: 40, gravity: -0.03, size: 2 });
+          W.fx('ember', vx0 + Math.random() * W.viewW, e.level, { n: 1 });
         }
       }
       e.y = e.level;
@@ -1072,22 +976,22 @@
       const th = W.theme;
       const top = Math.round(e.level - W.cam.y);
       const x0 = Math.max(0, sx), x1 = Math.min(W.viewW, sx + e.w);
-      ctx.fillStyle = th.lavaDark;
-      ctx.fillRect(x0, top + 4, x1 - x0, W.viewH - top);
-      ctx.fillStyle = th.lava;
-      for (let x = x0; x < x1; x += 4) {
+      // heat haze band just above the surface
+      A.ditherFill(ctx, 0.25, x0, top - 10, x1 - x0, 8, '#ff8a2a');
+      px(ctx, x0, top + 4, x1 - x0, W.viewH - top, th.lavaDark);
+      for (let x = x0; x < x1; x += 2) {
         const wave = Math.round(Math.sin((x + W.cam.x) * 0.08 + W.frame * 0.1) * 2);
-        ctx.fillRect(x, top + wave, 4, 8);
+        px(ctx, x, top + wave, 2, 9, th.lava);
+        px(ctx, x, top + wave, 2, 1, th.lavaLight);
       }
-      ctx.fillStyle = th.lavaLight;
-      for (let x = x0; x < x1; x += 8) {
-        const wave = Math.round(Math.sin((x + W.cam.x) * 0.08 + W.frame * 0.1) * 2);
-        ctx.fillRect(x + 1, top + wave, 3, 2);
+      for (let x = x0 - (Math.round(W.cam.x) % 24); x < x1; x += 24) {
+        const k = (W.frame + x) % 60;
+        if (k < 20) px(ctx, x + 6, top + 12 + (k >> 2), 3, 2, th.lavaLight);
       }
     },
   };
 
-  // ---------------- Checkpoint flag ----------------
+  // ---------------- Checkpoint lantern ----------------
   B.checkpoint = {
     init(e, W) {
       e.w = 12; e.h = 32;
@@ -1096,24 +1000,20 @@
     onTouch(e, W) {
       if (e.reached) return;
       e.reached = true;
+      e.litT = 0;
       W.setCheckpoint(e);
       W.sfx('checkpoint');
-      W.burst(e.x + 6, e.y + 4, { count: 16, colors: ['#3ec94a', '#ffd23f', '#ffffff'], speed: 2.2, life: 35, gravity: 0.06, size: 2 });
+      W.fx('sparks', e.x + 6, e.y + 4, { colors: ['#ffd46a', '#fff6d0', '#ff8a2a'], n: 14 });
+      W.fx('ring', e.x + 6, e.y + 4, { color: '#ffd46a' });
     },
+    update(e) { if (e.reached) e.litT = (e.litT || 0) + 1; },
     draw(e, W, ctx, sx, sy) {
-      ctx.fillStyle = '#d0d0e0';
-      ctx.fillRect(sx + 1, sy, 2, e.h);
-      ctx.fillStyle = '#ffd23f';
-      ctx.fillRect(sx, sy - 2, 4, 3);
-      const wave = e.reached ? Math.round(Math.sin(W.frame * 0.15) * 1.5) : 0;
-      ctx.fillStyle = e.reached ? '#3ec94a' : '#7a7a96';
-      ctx.fillRect(sx + 3, sy + 2 + wave, 9, 7);
-      ctx.fillStyle = e.reached ? '#ffffff' : '#b0b0c8';
-      ctx.fillRect(sx + 6, sy + 4 + wave, 3, 3);
+      A.lantern(ctx, sx, sy, e.reached, W.frame);
     },
+    light(e) { return e.reached ? { x: e.x + 6, y: e.y + 4, r: 56 } : null; },
   };
 
-  // ---------------- Goal flagpole (+ castle) ----------------
+  // ---------------- World-end beacon ----------------
   B.goal = {
     init(e) {
       e.customPos = true;
@@ -1121,59 +1021,47 @@
       e.w = 4;
       e.y = (e.ty - 8) * TILE;
       e.h = 9 * TILE;
-      e.flagY = 0;
       e.done = false;
+      e.litT = 0;
     },
     onTouch(e, W) {
       if (e.done) return;
       e.done = true;
       W.completeLevel(e);
     },
-    update(e) { if (e.done) e.flagY = Math.min(e.flagY + 2, e.h - 26); },
-    draw(e, W, ctx, sx, sy) {
-      const th = W.theme;
-      // castle (5 tiles to the right of the pole)
-      const cx = sx + 56, cy = sy + e.h - 64;
-      ctx.fillStyle = th.brickDark; ctx.fillRect(cx, cy + 16, 64, 48);
-      ctx.fillStyle = th.brick; ctx.fillRect(cx + 1, cy + 17, 62, 46);
-      ctx.fillStyle = th.brickDark;
-      for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) ctx.fillRect(cx + 1 + x * 8 + ((y & 1) ? 4 : 0), cy + 17 + y * 8, 1, 8);
-      for (let y = 0; y < 6; y++) ctx.fillRect(cx + 1, cy + 24 + y * 8, 62, 1);
-      ctx.fillStyle = th.brick;
-      for (let i = 0; i < 4; i++) ctx.fillRect(cx + 2 + i * 16, cy + 8, 10, 9);
-      ctx.fillRect(cx + 16, cy - 8, 32, 25);
-      for (let i = 0; i < 3; i++) ctx.fillRect(cx + 17 + i * 11, cy - 14, 7, 7);
-      ctx.fillStyle = '#1a1033';
-      ctx.fillRect(cx + 26, cy + 40, 12, 24);
-      ctx.fillRect(cx + 28, cy + 37, 8, 3);
-      ctx.fillRect(cx + 28, cy, 8, 10);
-      // pole
-      ctx.fillStyle = '#3a8a3a'; ctx.fillRect(sx, sy + 6, e.w, e.h - 6);
-      ctx.fillStyle = '#b4f5a8'; ctx.fillRect(sx + 1, sy + 6, 1, e.h - 6);
-      ctx.fillStyle = '#ffd23f'; ctx.fillRect(sx - 2, sy, 8, 7);
-      ctx.fillStyle = '#fff6b0'; ctx.fillRect(sx - 1, sy + 1, 2, 2);
-      // flag
-      const fy = sy + 8 + e.flagY;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(sx, fy); ctx.lineTo(sx - 18, fy + 7); ctx.lineTo(sx, fy + 14); ctx.fill();
-      ctx.fillStyle = '#e83b3b'; ctx.fillRect(sx - 8, fy + 5, 4, 4);
-      // base block
-      ctx.fillStyle = th.blockDark; ctx.fillRect(sx - 6, sy + e.h - 16, 16, 16);
-      ctx.fillStyle = th.block; ctx.fillRect(sx - 5, sy + e.h - 15, 14, 14);
+    update(e, W) {
+      if (!e.done) return;
+      e.litT++;
+      if (e.litT === 1) W.fx('ring', e.x + 2, e.y + e.h - 88, { color: '#ffd46a' });
+      if (e.litT < 60 && e.litT % 3 === 0) W.fx('sparks', e.x + 2, e.y + e.h - 92, { colors: ['#ffd46a', '#fff6d0', '#ff8a2a'], n: 3, up: true });
     },
+    draw(e, W, ctx, sx, sy) {
+      const stoneH = 80;
+      const x = sx + 2 - 7, y = sy + e.h - stoneH;
+      // the waystone's veil: a faint column you can't jump past
+      if (!e.done) for (let yy = sy; yy < y - 10; yy += 3) if (((yy >> 1) + (W.frame >> 2)) % 5 === 0) px(ctx, sx + 1, yy, 2, 1, 'rgba(255,230,160,0.55)');
+      if (e.done && e.litT > 6) {
+        const k = Math.min(1, (e.litT - 6) / 18);
+        const top = Math.round(y - 14 - (y + 40) * k);
+        A.ditherFill(ctx, 0.45, sx - 3, top, 10, y - 10 - top, '#fff0b0');
+        px(ctx, sx, top, 4, y - 10 - top, '#fff6d0');
+      }
+      A.beacon(ctx, x, y, stoneH, e.done, e.litT, W.frame, W.theme);
+    },
+    light(e) { return e.done ? { x: e.x + 2, y: e.y + e.h - 90, r: 110 } : { x: e.x + 2, y: e.y + e.h - 60, r: 40 }; },
   };
 
-  // ---------------- Coin popping out of a ? block ----------------
+  // ---------------- Coin popping out of a rune block ----------------
   B.coinPop = {
     init(e) { e.customPos = true; e.w = 10; e.h = 14; e.vy = -5; e.life = 26; },
     update(e, W) {
       e.vy += 0.38; e.y += e.vy;
       if (--e.life <= 0) {
         e.remove = true;
-        W.burst(e.x + 5, e.y + 7, { count: 5, colors: ['#ffd23f', '#ffffff'], speed: 1.2, life: 14, size: 1 });
+        W.fx('sparks', e.x + 5, e.y + 7, { colors: ['#ffcf3f', '#ffffff'], n: 5 });
       }
     },
-    draw(e, W, ctx, sx, sy) { W.drawCoin(sx - 3, sy, W.frame * 2); },
+    draw(e, W, ctx, sx, sy) { A.coin(ctx, sx - 3, sy, W.frame * 2); },
   };
 
   // ---------------- Boss arena trigger ----------------
@@ -1191,21 +1079,21 @@
     update(e, W) {
       e.x += e.vx;
       if (--e.life <= 0 || e.x < W.arena.x0 || e.x + e.w > W.arena.x1) e.remove = true;
-      if (W.frame % 3 === 0) W.burst(e.x + 6, e.y + 13, { count: 1, colors: ['#d0b0ff', '#ffffff'], speed: 0.8, life: 16, gravity: -0.02, size: 2 });
+      if (W.frame % 3 === 0) W.fx('dust', e.x + 6, e.y + 13, { n: 1, color: '#c8a0ff' });
     },
     draw(e, W, ctx, sx, sy) {
       const f = (W.frame >> 1) & 1;
-      ctx.fillStyle = f ? '#ffffff' : '#d0b0ff';
-      ctx.fillRect(sx + 4, sy, 4, 14);
-      ctx.fillRect(sx + 2, sy + 4, 8, 10);
-      ctx.fillRect(sx, sy + 9, 12, 5);
-      ctx.fillStyle = '#8a4fff';
-      ctx.fillRect(sx + 5, sy + 3, 2, 11);
+      const hgt = 10 + f * 3;
+      px(ctx, sx + 2, sy + 14 - hgt, 8, hgt, W.theme.outline);
+      px(ctx, sx + 3, sy + 15 - hgt, 6, hgt - 1, f ? '#ffffff' : '#c8a0ff');
+      px(ctx, sx, sy + 10, 12, 4, '#9a62ff');
+      px(ctx, sx + 4, sy + 16 - hgt, 2, hgt - 3, '#ffffff');
     },
   };
 
   // =========================================================
-  // BOSS — Grokk the Iron Ape (3 phases, 9 HP)
+  // BOSS — the Kilnwarden (3 phases, 9 HP). A furnace golem
+  // that heats up as it takes damage.
   // =========================================================
   const PATTERNS = {
     1: ['walk', 'throw', 'jump', 'throw'],
@@ -1222,14 +1110,14 @@
     e.patternIdx++;
   }
 
-  function throwBarrel(e, W, ph) {
-    W.spawn('barrel', e.x + e.w / 2 - 7, e.y + 2, { dir: e.dir, speed: 1.5 + ph * 0.35, vy: -3.5, life: 420 });
+  function throwSlag(e, W, ph) {
+    W.spawn('barrel', e.x + e.w / 2 - 7 + e.dir * 14, e.y - 6, { dir: e.dir, speed: 1.5 + ph * 0.35, vy: -3.5, life: 420, slag: true });
     W.sfx('barrel');
   }
 
   B.boss = {
     init(e) {
-      e.w = 36; e.h = 42;
+      e.w = 40; e.h = 52;
       e.hp = e.maxHp = 9;
       e.state = 'dormant'; e.t = 0;
       e.vx = 0; e.vy = 0; e.dir = -1;
@@ -1242,7 +1130,7 @@
       if (e.state === 'dormant') {
         if (!W.bossActive) return;
         e.floorY = e.y;
-        e.y = -e.h;
+        e.y = -e.h - 20;
         go(e, 'intro');
       }
       e.t++;
@@ -1251,6 +1139,10 @@
       const ph = phaseOf(e);
       const sp = [1, 1.25, 1.6][ph - 1];
       const face = () => { e.dir = (P.x + P.w / 2 < e.x + e.w / 2) ? -1 : 1; };
+      // shoulder vents breathe smoke; hotter phases spit embers
+      if (e.state !== 'dormant' && e.state !== 'dying' && W.frame % (ph === 3 ? 6 : 14) === 0) {
+        W.fx(ph === 1 ? 'smoke' : 'ember', e.x + e.w / 2 + (Math.random() < 0.5 ? -14 : 14), e.y + 8, { n: 1 });
+      }
 
       switch (e.state) {
         case 'intro':
@@ -1259,11 +1151,11 @@
             e.y += e.vy;
             if (e.y >= e.floorY) {
               e.y = e.floorY; e.vy = 0; e.landed = true;
-              W.shake(6, 30); W.sfx('shockwave');
-              W.burst(e.x + e.w / 2, e.y + e.h, { count: 24, colors: ['#d0b0ff', '#ffffff'], speed: 3, life: 30, gravity: 0.05, size: 3 });
+              W.shake(0.9); W.sfx('shockwave'); W.hitstop(6);
+              W.fx('impact', e.x + e.w / 2, e.y + e.h, { color: '#c8a0ff', n: 22 });
             }
           }
-          if (e.landed && e.t === 70) { W.sfx('bossRoar'); W.shake(3, 60); }
+          if (e.landed && e.t === 70) { W.sfx('bossRoar'); W.shake(0.6); }
           if (e.t > 140) { e.harmful = true; go(e, 'idle', 40); }
           break;
         case 'idle':
@@ -1273,12 +1165,13 @@
         case 'walk':
           face();
           e.x += e.dir * 1.1 * sp;
+          if (e.t % 16 === 0) { W.shake(0.08); W.sfx('stompStep'); }
           if (e.t >= 80 || e.x <= W.arena.x0 + 2 || e.x + e.w >= W.arena.x1 - 2) go(e, 'idle', 30 / sp);
           break;
         case 'throw':
           face();
-          if (e.t === 24) throwBarrel(e, W, ph);
-          if (ph === 3 && e.t === 50) throwBarrel(e, W, ph);
+          if (e.t === 24) throwSlag(e, W, ph);
+          if (ph === 3 && e.t === 50) throwSlag(e, W, ph);
           if (e.t >= (ph === 3 ? 74 : 48)) go(e, 'idle', 40 / sp);
           break;
         case 'jump':
@@ -1290,14 +1183,15 @@
             e.vy = -8;
             e.air = true;
             W.sfx('bigJump');
+            W.fx('dust', e.x + e.w / 2, e.y + e.h, { n: 8 });
           } else if (e.air) {
             e.vy += 0.4;
             e.x += e.vx;
             e.y += e.vy;
             if (e.y >= e.floorY) {
               e.y = e.floorY; e.air = false; e.vx = 0;
-              W.shake(7, 26); W.sfx('shockwave');
-              W.burst(e.x + e.w / 2, e.y + e.h, { count: 18, colors: ['#d0b0ff', '#ffffff'], speed: 2.6, life: 26, gravity: 0.05, size: 3 });
+              W.shake(0.8); W.sfx('shockwave'); W.hitstop(3);
+              W.fx('impact', e.x + e.w / 2, e.y + e.h, { color: '#c8a0ff', n: 16 });
               if (ph >= 2) {
                 const gy = e.floorY + e.h - 14;
                 W.spawn('shockwave', e.x - 12, gy, { vx: -2.4 * sp });
@@ -1314,18 +1208,19 @@
           face();
           if (e.t === 30) {
             const n = ph === 3 ? 5 : 3;
-            const mx = e.x + e.w / 2 + e.dir * 10, my = e.y + 16;
+            const mx = e.x + e.w / 2 + e.dir * 6, my = e.y + 30;
             const base = Math.atan2((P.y + P.h / 2) - my, (P.x + P.w / 2) - mx);
             for (let i = 0; i < n; i++) {
               const a = base + (i - (n - 1) / 2) * 0.24;
               W.spawn('fireball', mx - 5, my - 5, { r: 5, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, life: 240 });
             }
             W.sfx('fireball');
+            W.fx('sparks', mx, my, { colors: ['#ffd04a', '#ff8a2a'], n: 10 });
           }
           if (e.t >= 64) go(e, 'idle', 40 / sp);
           break;
         case 'rain':
-          if (e.t === 1) { W.sfx('bossRoar'); W.shake(4, 60); }
+          if (e.t === 1) { W.sfx('bossRoar'); W.shake(0.6); }
           if (e.t === 30) {
             for (let i = 0; i < 7; i++) {
               const x = W.arena.x0 + 16 + Math.random() * (W.arena.x1 - W.arena.x0 - 40);
@@ -1343,21 +1238,22 @@
           break;
         case 'roar':
           if (e.t === 1) {
-            W.sfx('bossRoar'); W.shake(5, 60);
-            W.message('GROKK IS ENRAGED!');
-            W.burst(e.x + e.w / 2, e.y + 10, { count: 30, colors: ['#ff3b3b', '#ffd23f', '#8a4fff'], speed: 3.5, life: 40, gravity: 0.02, size: 3 });
+            W.sfx('bossRoar'); W.shake(0.8);
+            W.message(phaseOf(e) === 2 ? 'IT RUNS HOTTER' : 'THE CORE GOES WHITE');
+            W.fx('sparks', e.x + e.w / 2, e.y + 24, { colors: ['#ff5a1a', '#ffd04a', '#ffffff'], n: 30, speed: 3.5 });
           }
           if (e.t >= 75) go(e, 'idle', 20);
           break;
         case 'dying':
           e.harmful = false;
           if (e.t % 7 === 0) {
-            W.burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, { count: 10, colors: ['#ffd23f', '#ff5a1f', '#ffffff'], speed: 2.6, life: 30, gravity: 0, size: 3 });
-            if (e.t % 14 === 0) W.sfx('explosion');
+            W.fx('sparks', e.x + Math.random() * e.w, e.y + Math.random() * e.h, { colors: ['#ffd04a', '#ff5a1a', '#ffffff'], n: 10, speed: 2.6 });
+            if (e.t % 14 === 0) { W.sfx('explosion'); W.shake(0.4); }
           }
           if (e.t === 160) {
-            W.burst(e.x + e.w / 2, e.y + e.h / 2, { count: 60, colors: ['#ffd23f', '#ff5a1f', '#ffffff', '#8a4fff'], speed: 5, life: 60, gravity: 0.05, size: 3 });
-            W.shake(8, 40);
+            W.fx('debris', e.x + e.w / 2, e.y + e.h / 2, { colors: ['#5d6278', '#33364a', '#ff8a2a', '#ffd04a'], n: 40, speed: 5 });
+            W.fx('ring', e.x + e.w / 2, e.y + e.h / 2, { color: '#ffd04a' });
+            W.shake(1); W.hitstop(10);
             e.remove = true;
             W.bossDefeated(e);
           }
@@ -1370,17 +1266,19 @@
     },
     collide(e, W, P) {
       if (e.state === 'dormant' || e.state === 'dying' || P.dead) return;
-      const hb = { x: e.x + 3, y: e.y + 4, w: e.w - 6, h: e.h - 4 };
+      const hb = { x: e.x + 4, y: e.y + 2, w: e.w - 8, h: e.h - 2 };
       if (!overlap(P, hb)) return;
       const canHit = e.invuln === 0 && e.state !== 'intro' && e.state !== 'hurt' && e.state !== 'roar';
       if (P.vy > 0 && P.y + P.h - P.vy <= hb.y + 10) {
         W.bouncePlayer(-7.5);
-        if (!canHit) return;
+        if (!canHit) { W.sfx('clank'); return; }
         e.hp--;
         e.invuln = 60;
         W.sfx('bossHit');
-        W.shake(5, 20);
-        W.burst(P.x + P.w / 2, e.y + 4, { count: 16, colors: ['#ffffff', '#ffd23f'], speed: 3, life: 24, gravity: 0.1, size: 2 });
+        W.shake(0.7);
+        W.hitstop(8);
+        W.fx('sparks', P.x + P.w / 2, e.y + 4, { colors: ['#ffffff', '#ffd04a'], n: 16, speed: 3 });
+        W.fx('ring', P.x + P.w / 2, e.y + 4, { color: '#ffffff' });
         if (e.hp <= 0) {
           go(e, 'dying');
           W.clearHazards();
@@ -1398,61 +1296,18 @@
       if (e.state === 'dormant') return;
       const ph = e.state === 'dying' ? 3 : phaseOf(e);
       const flash = (e.invuln > 0 || e.state === 'dying') && ((W.frame >> 2) & 1) === 1;
-      const armsUp = (e.state === 'throw' && e.t < 30) || e.state === 'roar' || e.state === 'rain' || (e.state === 'spread' && e.t < 34) || (e.state === 'intro' && e.t > 60);
-      const crouch = e.state === 'jump' && e.t < 20 ? 3 : 0;
+      const armsUp = (e.state === 'throw' && e.t < 30) || e.state === 'roar' || e.state === 'rain' || (e.state === 'spread' && e.t < 34) || (e.state === 'intro' && e.t > 60 && e.t < 120);
+      const crouch = (e.state === 'jump' && e.t < 20 ? 4 : 0) + (e.state === 'stunned' && e.t < 8 ? 3 : 0);
       const wobble = e.state === 'stunned' ? Math.round(Math.sin(e.t * 0.6) * 2) : 0;
-      W.sprite('boss', armsUp ? 1 : 0, sx + e.w / 2 - 24 + wobble, sy + e.h - 48 + crouch, { scale: 3, palette: BOSS_PALETTES[ph - 1], flip: e.dir > 0, flash });
+      const bob = e.state === 'walk' ? ((e.t >> 3) & 1) : e.state === 'idle' ? ((W.frame >> 4) & 1) : 0;
+      A.golem(ctx, e, sx + wobble, sy, W.frame, { phase: ph, flash, armsUp, crouch, bob, stunned: e.state === 'stunned' });
       if (e.state === 'stunned') {
         for (let i = 0; i < 3; i++) {
           const a = W.frame * 0.12 + i * 2.1;
-          ctx.fillStyle = '#ffd23f';
-          ctx.fillRect(Math.round(sx + e.w / 2 + Math.cos(a) * 14), Math.round(sy - 8 + Math.sin(a) * 4), 3, 3);
+          px(ctx, Math.round(sx + e.w / 2 + Math.cos(a) * 14), Math.round(sy - 6 + Math.sin(a) * 4), 2, 2, '#ffd04a');
         }
       }
     },
-  };
-})();
-
-// Barrel art (two roll frames) + default palettes for sprites that are not theme-tinted.
-(function () {
-  'use strict';
-  const L = window.Levels;
-  L.ART.barrel = [[
-    '................',
-    '.....NNNNNN.....',
-    '...NNYYYYYYNN...',
-    '..NYHYNYYNYYYN..',
-    '..NYHYNYYNYYYN..',
-    '.NNNNNNNNNNNNNN.',
-    '.NYHYYNYYNYYYYN.',
-    '.NYHYYNYYNYYYYN.',
-    '.NYHYYNYYNYYYYN.',
-    '.NYHYYNYYNYYYYN.',
-    '.NNNNNNNNNNNNNN.',
-    '..NYHYNYYNYYYN..',
-    '..NYHYNYYNYYYN..',
-    '...NNYYYYYYNN...',
-    '.....NNNNNN.....',
-    '................',
-  ], [
-    '................',
-    '.....NNNNNN.....',
-    '...NNYYYYYYNN...',
-    '..NHNYYNYYNYYN..',
-    '..NHNYYNYYNYYN..',
-    '.NNNNNNNNNNNNNN.',
-    '.NHYNYYNYYNYYYN.',
-    '.NHYNYYNYYNYYYN.',
-    '.NHYNYYNYYNYYYN.',
-    '.NHYNYYNYYNYYYN.',
-    '.NNNNNNNNNNNNNN.',
-    '..NHNYYNYYNYYN..',
-    '..NHNYYNYYNYYN..',
-    '...NNYYYYYYNN...',
-    '.....NNNNNN.....',
-    '................',
-  ]];
-  L.DEFAULT_PALETTES = {
-    barrel: { Y: '#c8742c', N: '#4a2208', H: '#f0b070' },
+    light(e) { return { x: e.x + e.w / 2, y: e.y + 30, r: 60 }; },
   };
 })();

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sprite sheet preview (dev)</title>
+<style>
+  body { margin: 0; background: #222; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="384" height="420"></canvas>
+<script src="../js/font.js"></script>
+<script src="../js/art.js"></script>
+<script src="../js/levels.js"></script>
+<script>
+  const c = document.getElementById('c');
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const A = window.Art, F = window.PixelFont, L = window.Levels;
+  const params = new URLSearchParams(location.search);
+  c.style.width = (384 * (+params.get('z') || 4)) + 'px';
+  const themeKey = params.get('theme') || 'grass';
+  const th = L.THEMES[themeKey];
+  let t = 0;
+  function draw() {
+    t++;
+    ctx.fillStyle = '#7fa8d8'; ctx.fillRect(0, 0, 384, 420);
+    A.HERO_FRAMES.forEach((name, i) => {
+      const x = 4 + (i % 9) * 22, y = 4 + Math.floor(i / 9) * 28;
+      A.sprite(ctx, 'hero', i, x, y, {});
+      F.draw(ctx, name.slice(0, 5), x, y + 18, { color: '#1b1322' });
+    });
+    ['walker', 'spiny', 'flyer'].forEach((n, k) => {
+      for (let f = 0; f < 2; f++) A.sprite(ctx, n, f, 220 + f * 20, 4 + k * 22, { palette: th.enemy[n], outline: th.outline });
+    });
+    A.sprite(ctx, 'walkerFlat', 0, 260, 4, { palette: th.enemy.walker, outline: th.outline });
+    A.coin(ctx, 290, 4, t);
+    A.boulder(ctx, 320, 12, 7, t * 0.05, A.BOULDER_PALS.rock);
+    A.boulder(ctx, 340, 12, 7, t * 0.05, A.BOULDER_PALS.slag);
+    A.fireball(ctx, 360, 12, 5, t);
+    // tiles
+    const ts = A.buildTileset(themeKey, th);
+    const oy = 70;
+    for (let m = 0; m < 16; m++) ctx.drawImage(ts.ground(m, m % 4), 4 + m * 18, oy);
+    ctx.drawImage(ts.brick, 4, oy + 20); ctx.drawImage(ts.stone, 22, oy + 20); ctx.drawImage(ts.rune[(t >> 3) % 4], 40, oy + 20); ctx.drawImage(ts.used, 58, oy + 20);
+    ctx.drawImage(ts.pipe.lipL, 80, oy + 20); ctx.drawImage(ts.pipe.lipR, 96, oy + 20); ctx.drawImage(ts.pipe.bodyL, 80, oy + 36); ctx.drawImage(ts.pipe.bodyR, 96, oy + 36);
+    ctx.drawImage(ts.spike, 118, oy + 20); ctx.drawImage(ts.semi, 136, oy + 20); ctx.drawImage(ts.crumble, 154, oy + 20); ctx.drawImage(ts.crystal[0], 172, oy + 20);
+    A.lava(ctx, 190, oy + 20, true, t, 0, th);
+    // a little terrain sample
+    const sample = [
+      '..........................',
+      '.........????.............',
+      '..........................',
+      '....###...........BBB.....',
+      '..........PP..............',
+      '#######...PP...###########',
+      '#######...PP...###########',
+    ];
+    const g = (x, y) => (sample[y] && sample[y][x]) || '.';
+    for (let y = 0; y < sample.length; y++) for (let x = 0; x < sample[0].length; x++) {
+      const ch = g(x, y); const sx = 4 + x * 16, sy = oy + 60 + y * 16;
+      if (ch === '#') { const m = (g(x, y - 1) === '#' ? 1 : 0) | (g(x + 1, y) === '#' || x === sample[0].length - 1 ? 2 : 0) | (g(x, y + 1) === '#' || y === sample.length - 1 ? 4 : 0) | (g(x - 1, y) === '#' || x === 0 ? 8 : 0); ctx.drawImage(ts.ground(m, (x * 7 + y) % 4), sx, sy); }
+      if (ch === '?') ctx.drawImage(ts.rune[(t >> 3) % 4], sx, sy);
+      if (ch === 'B') ctx.drawImage(ts.brick, sx, sy);
+      if (ch === 'P') ctx.drawImage(ts.pipe[(g(x, y - 1) === 'P' ? 'body' : 'lip') + (g(x - 1, y) === 'P' ? 'R' : 'L')], sx, sy);
+    }
+    A.lantern(ctx, 300, oy + 60, (t >> 6) & 1, t);
+    A.beacon(ctx, 330, oy + 100, 80, (t >> 7) & 1, t % 128, t, th);
+    const e = { w: 40, h: 52, dir: (t >> 7) & 1 ? 1 : -1 };
+    A.golem(ctx, e, 220, 300, t, { phase: 1 + ((t >> 6) % 3), armsUp: (t >> 5) & 1 });
+    F.draw(ctx, 'THE QUICK BROWN FOX: 0123456789 ♥★→!?', 4, 400, { color: '#ffffff', outline: '#1b1322' });
+    ctx.drawImage(F.logo('PIXEL DASH', 3, { fill: '#f0b443', light: '#ffe08a', dark: '#b5702b', outline: '#1b1322', depth: 2 }), 4, 330);
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>
