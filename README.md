@@ -1,9 +1,10 @@
 # Super Pixel Dash
 
-A retro 2D platformer that runs in the browser, inspired by classic 8-bit platformers and arcade "barrel" games. It has five worlds and a three-phase boss. You can sign in with Google to post to a global leaderboard, or play offline with scores saved on your device.
+A hand-pixelled 2D platformer that runs in the browser. You play a hooded courier with a long red scarf, crossing five worlds to reach the Kilnwarden, an iron golem with a furnace for a heart. Sign in with Google to post runs to a global leaderboard, or play offline with scores saved on your device.
 
 - **No build step and no dependencies.** It is plain HTML5 Canvas, vanilla JavaScript (ES2017+) and CSS.
-- **No asset files.** Every sprite, tile and background is drawn in code. Every sound effect and chiptune is synthesized with the Web Audio API.
+- **No asset files.** Every sprite, tile, background and letter of the font is drawn in code onto a 384×224 canvas. Every sound effect and song is synthesized with the Web Audio API.
+- **One pixel grid.** Menus, HUD and text are drawn on the game canvas with the game's own 5×7 bitmap font. The canvas is scaled in whole pixels when the window allows it.
 - **Leaderboard.** Firebase Auth (Google Sign-In) and Cloud Firestore power the global board. A `localStorage` fallback means the game works offline and before Firebase is set up.
 - **Hosting.** It deploys to GitHub Pages automatically through GitHub Actions.
 
@@ -13,34 +14,48 @@ A retro 2D platformer that runs in the browser, inspired by classic 8-bit platfo
 
 | # | World | Theme and hazards |
 |---|-------|-------------------|
-| 1 | **Grassland** | Rolling hills, green pipes, `?` blocks, mushroom walkers, a barrel stack that keeps rolling barrels at you, and a moving platform |
-| 2 | **Crystal Cavern** | Dark bricks and glowing crystals. Only a small area around you is lit. Ceiling drips, swooping bats, spike floors and crumbling rocks |
-| 3 | **Sky Kingdom** | One-way cloud platforms, horizontal and vertical moving platforms, headwind and tailwind gusts, and bottomless sky |
-| 4 | **Lava Castle** | Rotating fire bars, leaping lava fireballs, crumbling bridges over lava, and a climb while the lava rises |
-| 5 | **Iron Fortress** | A short gauntlet, then a locked arena with **Grokk the Iron Ape**: 9 HP across 3 phases, with a health bar and attacks you can dodge |
+| 1 | **Grassland** | Meadow terraces, a garden of old stone pillars with wooden ledges, rune blocks, mosslings and flitters, a rock pile that keeps rolling boulders down the lane, and a moving platform over a wide gap |
+| 2 | **Crystal Cavern** | Pitch dark. Light comes only from you, the crystals and the coins. Ceiling drips, swooping flitters, thornbacks, spike floors and crumbling rocks |
+| 3 | **Sky Kingdom** | One-way cloud ledges, horizontal and vertical moving platforms, headwind and tailwind gusts, and bottomless sky |
+| 4 | **Lava Castle** | Rotating fire chains, leaping lava sprites, crumbling bridges over lava, and a climb while the lava rises |
+| 5 | **Iron Fortress** | A short gauntlet, then a sealed arena with **the Kilnwarden**: 9 HP across 3 phases |
 
-**How the boss fights:**
+The enemies:
 
-- **Phase 1:** walks, throws barrels and leaps at you.
-- **Phase 2:** adds ground-pound shockwaves and 3-way fireball spreads.
-- **Phase 3:** enraged and faster. Adds 5-way spreads, double barrel throws and a fireball rain with warning markers.
+- **Mosslings** walk back and forth. Stomp them.
+- **Flitters** hover, patrol or dive at you. They shiver just before they dive. Stomp them.
+- **Thornbacks** have spines and can't be stomped. Go around or over them.
 
-Stomp his head while he isn't flashing. He is stunned for a moment after each ground pound, which is your opening.
+**How the Kilnwarden fights:**
+
+- **Phase 1:** walks, throws slag boulders and leaps at you.
+- **Phase 2:** its core runs hotter. It adds ground-pound shockwaves and 3-way fireball spreads.
+- **Phase 3:** the core goes white. It moves faster and adds 5-way spreads, double throws and a fireball rain with warning markers.
+
+Stomp its head while it isn't flashing. A stomp while it is flashing just clanks off its armour. It is stunned for a moment after each ground pound, which is your opening.
 
 ## Controls
 
 | Action | Keyboard | Gamepad | Touch |
 |--------|----------|---------|-------|
-| Move | ← → / A D | D-pad / left stick | ◀ ▶ |
-| Jump (hold to jump higher) | ↑ / W / Space / Z | A | A |
-| Crouch | ↓ / S | Down | ▼ |
-| Sprint | Shift / X | B / X | B |
+| Move | ← → / A D | D-pad / left stick | Drag on the left half of the screen |
+| Jump (hold to jump higher) | Space / ↑ / W / Z | A | A |
+| Run | Shift / X | X / B / RT, or push the stick all the way | B, or drag far from where you started |
+| Crouch | ↓ / S | Down | Drag down |
 | Pause | P / Esc | Start | II |
-| Mute | M | – | – |
+| Sound on/off | M | – | Options menu |
 
-You can also navigate the menus with ↑/↓ and Enter.
+Menus work with the arrow keys, Enter and Esc, with a gamepad, or by clicking and tapping.
 
-**Physics features:** acceleration and friction, faster turnaround, coyote time (6 frames), jump buffering (7 frames), variable jump height, stomp bounces (hold Jump to bounce higher), one-way platforms, and platforms you can ride.
+### How the movement feels
+
+These are the numbers in `PHYS` in `js/game.js` (pixels and pixels per frame at 60 fps):
+
+- **Variable jump.** Rising while you hold Jump uses light gravity (0.36). Letting go cuts the jump. Falling is heavier (0.52), and a band around the top of the jump floats (0.2). A tap is a ¾-tile hop. A full hold rises about 4.6 tiles. A running jump clears about 9 tiles.
+- **Forgiveness.** Coyote time (7 frames after leaving a ledge), jump buffering (8 frames before landing), corner correction (bumping a ceiling corner by up to 4 px slides you around it), and a ledge assist (missing a ledge by up to 4 px pops you onto it).
+- **Ground feel.** Acceleration with a turnaround boost, a skid when you reverse at speed, and walk and run caps of 2.4 and 3.3.
+- **Impact.** Stomps, hits and broken bricks freeze the action for a few frames (hit-stop). They also add trauma-based screen shake, which you can turn off in Options. The camera looks ahead in the direction you're moving.
+- **The scarf** is a small rope simulation tied to the courier's neck. It streams behind you, flutters harder at speed, rests on the ground, and is left floating when you lose a life.
 
 ## Scoring
 
@@ -54,7 +69,7 @@ World Score = (Coins Collected × 500) + Max(0, 10000 − (TimeTakenInSeconds ×
 - If you get a Game Over partway through a world, you still get the coin points from that world, but no time bonus.
 - Every 50 coins gives you an extra life.
 - You have 3 lives per run and 3 HP per life. Pits and lava kill instantly.
-- Checkpoint flags save your respawn point.
+- Lighting a lantern (checkpoint) saves your respawn point. Touching the beacon at the end of a world clears it.
 
 ---
 
@@ -73,11 +88,17 @@ Then open <http://localhost:8000>. Any static server works, for example `npx ser
 ## File structure
 
 ```
-index.html                    Canvas, HUD and every UI overlay (title, login, level select, leaderboard, pause, tally, game over, victory)
-style.css                     Pixel-font UI, CRT scanline overlay, responsive scaling, touch controls
-js/game.js                    Game loop (fixed 60 Hz step), input, physics, collisions, particles, rendering, UI glue
-js/levels.js                  Tile set, 5 world themes, level layouts (builder DSL), enemy pixel art, enemy AI and boss AI
-js/audio.js                   Web Audio synthesizer: sound effects, jingles, step-sequencer chiptunes
+index.html                    Canvas, touch controls, the hidden name field and a screen-reader live region
+style.css                     Whole-pixel scaling, the optional scanline overlay, touch controls
+js/font.js                    The 5x7 bitmap font and the bevelled logo lettering
+js/art.js                     All pixel art: the courier, enemies, auto-tiled terrain, tiles, decorations,
+                              parallax backgrounds, the Kilnwarden, dithered fades and cave lighting
+js/levels.js                  World themes (palettes), level layouts (builder DSL), enemy and boss behaviour
+js/ui.js                      Every menu, the HUD, the boss bar, banners and toasts, drawn on the canvas
+js/game.js                    Fixed 60 Hz loop, input (keyboard, gamepad, touch), physics and feel,
+                              collisions, particles, camera, scarf, run and score flow, render pipeline
+js/audio.js                   Web Audio synth: pulse waves, stepped-triangle bass, LFSR noise,
+                              sound effects, jingles and a four-channel step sequencer
 js/firebase.js                Google Sign-In, Firestore high scores, local fallback and retry queue
 js/firebase-config.example.js Template for the gitignored js/firebase-config.js (Firebase web config)
 firestore.rules               Security rules for the `pixeldash_scores` collection
@@ -190,14 +211,15 @@ All asset paths are relative, so the game works from a project sub-path with no 
 Each world in `js/levels.js` is built with a small builder DSL on a grid 14 rows tall:
 
 ```js
-b.ground(0, 40);               // solid ground, columns 0–40
-b.row(14, 8, 'B?B?B');         // bricks and ? blocks on row 8
-b.pipe(24, 2);                 // 2-wide pipe, 2 tiles tall
+b.ground(0, 15);               // solid ground, columns 0–15, top at row 12
+b.ground(22, 27, 10);          // a raised terrace with its top at row 10
+b.row(36, 8, 'B?B');           // bricks and a rune block on row 8
+b.pipe(44, 3);                 // a 2-wide stone pillar, 3 tiles tall
 b.coins(36, 9, 3);             // a row of coins
 b.enemy('walker', 20, 11);     // enemy standing on row 11
 b.enemy('platform', 119, 10, { w: 3, axis: 'x', range: 5, speed: 0.8 });
-b.checkpoint(100);
-b.goal(192);
+b.checkpoint(92);              // a lantern
+b.goal(196, 8);                // the beacon, standing on row 9
 ```
 
 The characters `row()` understands:
@@ -206,28 +228,33 @@ The characters `row()` understands:
 |-----------|------|
 | `#` | ground |
 | `B` | brick |
-| `?` | ? block |
+| `?` | rune block (gives a coin) |
 | `S` | stone |
-| `=` | one-way platform |
+| `=` | one-way ledge (wood, rock, cloud or stone, by theme) |
 | `~` | crumbling tile |
 | `^` | spikes |
 | `L` | lava |
 | `o` | coin |
 | `*` | crystal (decoration) |
 
-**Physics budget for level design:** a walking jump rises about 4.6 tiles (enough to stand on a brick row 4 tiles above the ground) and reaches about 6 tiles across.
+Ground tiles are auto-tiled from their neighbours, so any shape you fill gets edges, rounded corners and grass or moss on top. Decorations (flowers, mushrooms, bones, banners) are scattered automatically on free ground.
+
+**Physics budget for level design:** a full jump rises about 4.6 tiles (enough to stand on a block row 4 tiles above the ground). It reaches about 6.5 tiles across at walking speed and about 9 at running speed.
 
 ### Enemies and hazards
 
 Each type is a behaviour object in `Levels.BEHAVIORS` with `init`, `update`, `draw` and optional `onStomp`, `onBump`, `onTouch` and `collide` hooks. The available types are:
 
-`walker`, `spiny`, `flyer` (hover, patrol or swoop), `barrel`, `barrelSpawner`, `fireball`, `podoboo`, `firebar`, `drip`, `platform`, `wind`, `risingLava`, `checkpoint`, `goal`, `bossTrigger`, `shockwave`, `boss`.
+`walker`, `spiny`, `flyer` (hover, patrol or swoop), `barrel`, `barrelSpawner`, `fireball`, `leaper`, `firebar`, `drip`, `platform`, `wind`, `risingLava`, `checkpoint`, `goal`, `bossTrigger`, `shockwave`, `boss`.
+
+Some names in the code differ from the names in the game. `walker` is the mossling, `spiny` the thornback and `flyer` the flitter. `barrel` and `barrelSpawner` are the boulder and the rock pile, `leaper` is the lava sprite and `firebar` is the fire chain. `checkpoint` is the lantern and `goal` the beacon.
 
 ### Look and sound
 
-- **Themes:** the `THEMES` palettes in `js/levels.js`.
-- **Player sprite:** `PLAYER_ART` in `js/game.js`. Sprites are strings of characters, and an outline is added automatically.
-- **Music:** `SONGS` in `js/audio.js`. Each track is a string of eighth-note steps, using note names, `-` for a rest and `~` to hold a note.
+- **Themes:** the `THEMES` palettes in `js/levels.js`. Each world sets its outline colour, terrain style, background builder, enemy palettes and how dark it is.
+- **Sprites:** the `HERO` frames and `SHEETS` in `js/art.js`. Sprites are strings of palette letters. A 1px outline is added automatically. `HERO_NECK` says where the scarf is tied in each frame.
+- **Sprite preview:** open `dev/sprites.html` (for example `dev/sprites.html?z=6&theme=cave`) to see every sprite, tile and the logo at a large zoom. It is not deployed.
+- **Music:** `SONGS` in `js/audio.js`. Each section has `lead`, `bass`, `arp` (chord names) and `drums` (`k` kick, `s` snare, `h` hat, `o` open hat) tracks of eighth-note steps. Use note names, `-` for a rest, `~` to hold and `|` as a bar line.
 
 ## Debugging
 
@@ -236,6 +263,7 @@ Open the browser console:
 - `SPD.G` shows the live game state.
 - `SPD.loadLevel(3)` jumps to World 4.
 - `SPD.step(60, { right: true, jump: true })` advances 60 frames with keys held. It's useful for scripted tests.
+- `SPD.freeze()` stops the clock but keeps drawing, so only `SPD.step` moves time. `SPD.freeze(false)` restarts it.
 
 ## Troubleshooting
 
@@ -247,9 +275,9 @@ Open the browser console:
 | `auth/operation-not-allowed` | Enable the Google provider under Authentication → Sign-in method |
 | Leaderboard shows LOCAL even after setup | Check the console. Usually the Firestore database hasn't been created yet or the rules haven't been published |
 | Popup blocked | The game falls back to redirect sign-in automatically |
-| No sound | Browsers start audio only after your first click or key press. Also check the SOUND toggle (M) |
+| No sound | Browsers start audio only after your first click or key press. Press M, or check MUSIC and SOUND FX in Options |
 | Sign-in fails when opened as a file | Serve it over HTTP (see Quick start) |
 
 ## Credits
 
-All code, pixel art, music and sound effects are original and generated procedurally. The game is inspired by classic 8-bit platformers. It is not affiliated with or endorsed by Nintendo.
+All code, pixel art, the font, the music and the sound effects are original and made for this game.
